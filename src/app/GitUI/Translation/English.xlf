@@ -1444,6 +1444,14 @@ The primary difftool can still be selected by clicking the main menu entry.</sou
         <source>Show file differences for all parents in browse dialog</source>
         <target />
       </trans-unit>
+      <trans-unit id="chkShowLineCountsInCommitInfo.Text">
+        <source>Show numbers of added and removed lines in commit info</source>
+        <target />
+      </trans-unit>
+      <trans-unit id="chkShowLineCountsInDiffFileList.Text">
+        <source>Show numbers of added and removed lines in file list of diffs</source>
+        <target />
+      </trans-unit>
       <trans-unit id="chkUseGEThemeGitColoring.Text">
         <source>Reverse background color</source>
         <target />

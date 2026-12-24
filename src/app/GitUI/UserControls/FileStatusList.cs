@@ -107,6 +107,8 @@ public sealed partial class FileStatusList : GitModuleControl
             Name = "sortListByContextMenuItem"
         };
 
+        _diffLineCountProvider = new DiffLineCountProvider(() => Module);
+
         tsmiMove.Image = Properties.Images.FileStatusRenamed.AdaptLightness();
         FileStatusListView.BackColor = AppColor.PanelBackground.GetThemeColor();
         InitializeComplete();
@@ -861,6 +863,7 @@ public sealed partial class FileStatusList : GitModuleControl
         }
         else
         {
+            _canShowLineCounts = true;
             _enableDisablingShowDiffForAllParents = true;
 
             await TaskScheduler.Default;
@@ -1007,6 +1010,7 @@ public sealed partial class FileStatusList : GitModuleControl
         {
             _selectedIndexChangeSubscription?.Dispose();
             _diffListSortSubscription?.Dispose();
+            _lineCountSequence.Dispose();
 
             // Stop the throttled filtering: a pending callback would otherwise run after the form was
             // closed and resurrect the handle of the disposed list view.
@@ -1115,6 +1119,9 @@ public sealed partial class FileStatusList : GitModuleControl
 
     private void FileStatusListLoading()
     {
+        // The previous diffs are not of interest anymore
+        _lineCountSequence.CancelCurrent();
+
         // Show "Files loading" below the filterbox
 
         if (_isFileTreeMode)
@@ -1226,6 +1233,8 @@ public sealed partial class FileStatusList : GitModuleControl
         {
             LoadFileIcons(FileStatusListView.Items(), cancellationToken);
         }
+
+        LoadLineCounts(items);
 
         return;
 
@@ -1408,7 +1417,13 @@ public sealed partial class FileStatusList : GitModuleControl
                 });
             }
 
-            listItem.Tag = new FileStatusItem(fileStatusWithDescription.FirstRev, fileStatusWithDescription.SecondRev, item, fileStatusWithDescription.BaseA, fileStatusWithDescription.BaseB);
+            listItem.Tag = new FileStatusItem(fileStatusWithDescription.FirstRev, fileStatusWithDescription.SecondRev, item, fileStatusWithDescription.BaseA, fileStatusWithDescription.BaseB)
+            {
+                Diff = fileStatusWithDescription
+            };
+
+            // The line counts are already available if the list is just filtered or regrouped
+            listItem.Text += GetLineCountSuffix(listItem);
 
             return listItem;
         }
@@ -1727,7 +1742,14 @@ public sealed partial class FileStatusList : GitModuleControl
         PathFormatter formatter = new(e.Graphics, treeView.Font);
 
         int maxWidth = treeView.ClientSize.Width - item.Bounds.X + 1;
+        string lineCountSuffix = GetLineCountSuffix(item);
+        if (lineCountSuffix.Length > 0)
+        {
+            maxWidth -= formatter.MeasureString(lineCountSuffix, withPadding: true).Width;
+        }
+
         (string? prefix, string text, string? suffix) = FormatListViewItem(item, formatter, maxWidth);
+        suffix += lineCountSuffix;
 
         Brush backgroundBrush = selected
             ? Focused

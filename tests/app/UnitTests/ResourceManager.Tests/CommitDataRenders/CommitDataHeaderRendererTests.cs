@@ -1,4 +1,5 @@
-﻿using GitExtensions.Extensibility.Git;
+﻿using GitCommands.Git;
+using GitExtensions.Extensibility.Git;
 using GitUIPluginInterfaces;
 using NSubstitute;
 using ResourceManager;
@@ -101,6 +102,22 @@ public class CommitDataHeaderRendererTests
         _labelFormatter.DidNotReceive().FormatLabel(TranslatedStrings.AuthorDate, Arg.Any<int>());
         _labelFormatter.DidNotReceive().FormatLabel(TranslatedStrings.Committer, Arg.Any<int>());
         _labelFormatter.DidNotReceive().FormatLabel(TranslatedStrings.CommitDate, Arg.Any<int>());
+    }
+
+    [Test]
+    public void Render_should_append_line_count_to_commit_hash()
+    {
+        const string author = "John Doe <John.Doe@test.com>";
+        DateTime date = DateTime.Parse("2017-06-17T16:38:40+03");
+        CommitData data = new(
+            ObjectId.Parse("7fa3109989e0523aeacb178995a2a3aa6c302a2c"),
+            [],
+            author, date,
+            author, date, "");
+
+        string result = _renderer.Render(data, showRevisionsAsLinks: false, new DiffLineCount(Added: 123, Removed: 101));
+
+        result.Should().EndWith("Commit hash:   7fa3109989e0523aeacb178995a2a3aa6c302a2c (+123, -101)");
     }
 
     [Test]

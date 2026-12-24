@@ -44,6 +44,8 @@ partial class DiffViewerSettingsPage
         chkOpenSubmoduleDiffInSeparateWindow = new CheckBox();
         chkShowDiffForAllParents = new SettingsCheckBox();
         chkShowAllCustomDiffTools = new SettingsCheckBox();
+        chkShowLineCountsInCommitInfo = new CheckBox();
+        chkShowLineCountsInDiffFileList = new CheckBox();
         label1 = new Label();
         VerticalRulerPosition = new NumericUpDown();
         label2 = new Label();
@@ -83,14 +85,18 @@ partial class DiffViewerSettingsPage
         tlpnlGeneral.Controls.Add(chkOpenSubmoduleDiffInSeparateWindow, 0, 9);
         tlpnlGeneral.Controls.Add(chkShowDiffForAllParents, 0, 10);
         tlpnlGeneral.Controls.Add(chkShowAllCustomDiffTools, 0, 11);
-        tlpnlGeneral.Controls.Add(label1, 0, 12);
-        tlpnlGeneral.Controls.Add(VerticalRulerPosition, 1, 12);
-        tlpnlGeneral.Controls.Add(label2, 0, 13);
-        tlpnlGeneral.Controls.Add(MaxDiffFileSize, 1, 13);
+        tlpnlGeneral.Controls.Add(chkShowLineCountsInCommitInfo, 0, 12);
+        tlpnlGeneral.Controls.Add(chkShowLineCountsInDiffFileList, 0, 13);
+        tlpnlGeneral.Controls.Add(label1, 0, 14);
+        tlpnlGeneral.Controls.Add(VerticalRulerPosition, 1, 14);
+        tlpnlGeneral.Controls.Add(label2, 0, 15);
+        tlpnlGeneral.Controls.Add(MaxDiffFileSize, 1, 15);
         tlpnlGeneral.Dock = DockStyle.Fill;
         tlpnlGeneral.Location = new Point(8, 24);
         tlpnlGeneral.Name = "tlpnlGeneral";
-        tlpnlGeneral.RowCount = 14;
+        tlpnlGeneral.RowCount = 16;
+        tlpnlGeneral.RowStyles.Add(new RowStyle());
+        tlpnlGeneral.RowStyles.Add(new RowStyle());
         tlpnlGeneral.RowStyles.Add(new RowStyle());
         tlpnlGeneral.RowStyles.Add(new RowStyle());
         tlpnlGeneral.RowStyles.Add(new RowStyle());
@@ -236,6 +242,26 @@ partial class DiffViewerSettingsPage
         chkShowAllCustomDiffTools.Text = "Show all available difftools";
         chkShowAllCustomDiffTools.ToolTipText = "Show all configured difftools in a dropdown.\nThe primary difftool can still be selected by clicking the main menu entry.";
         // 
+        // chkShowLineCountsInCommitInfo
+        //
+        chkShowLineCountsInCommitInfo.AutoSize = true;
+        chkShowLineCountsInCommitInfo.Dock = DockStyle.Fill;
+        chkShowLineCountsInCommitInfo.Location = new Point(3, 253);
+        chkShowLineCountsInCommitInfo.Name = "chkShowLineCountsInCommitInfo";
+        chkShowLineCountsInCommitInfo.Size = new Size(325, 19);
+        chkShowLineCountsInCommitInfo.Text = "Show numbers of added and removed lines in commit info";
+        chkShowLineCountsInCommitInfo.UseVisualStyleBackColor = true;
+        //
+        // chkShowLineCountsInDiffFileList
+        //
+        chkShowLineCountsInDiffFileList.AutoSize = true;
+        chkShowLineCountsInDiffFileList.Dock = DockStyle.Fill;
+        chkShowLineCountsInDiffFileList.Location = new Point(3, 278);
+        chkShowLineCountsInDiffFileList.Name = "chkShowLineCountsInDiffFileList";
+        chkShowLineCountsInDiffFileList.Size = new Size(325, 19);
+        chkShowLineCountsInDiffFileList.Text = "Show numbers of added and removed lines in file list of diffs";
+        chkShowLineCountsInDiffFileList.UseVisualStyleBackColor = true;
+        //
         // label1
         // 
         label1.AutoSize = true;
@@ -424,6 +450,8 @@ partial class DiffViewerSettingsPage
     private CheckBox chkContScrollToNextFileOnlyWithAlt;
     private SettingsCheckBox chkShowDiffForAllParents;
     private SettingsCheckBox chkShowAllCustomDiffTools;
+    private CheckBox chkShowLineCountsInCommitInfo;
+    private CheckBox chkShowLineCountsInDiffFileList;
     private NumericUpDown VerticalRulerPosition;
     private Label label1;
     private NumericUpDown MaxDiffFileSize;

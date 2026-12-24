@@ -40,6 +40,16 @@ public static partial class AppSettings
     public static BooleanSetting ShowGitNotesColumn { get; } = new(AppearanceSettingsPath, nameof(ShowGitNotesColumn), defaultValue: false);
 
     /// <summary>
+    ///  Controls whether the numbers of added and removed lines are shown in the commit info.
+    /// </summary>
+    public static BooleanSetting ShowLineCountsInCommitInfo { get; } = new(AppearanceSettingsPath, nameof(ShowLineCountsInCommitInfo), defaultValue: false);
+
+    /// <summary>
+    ///  Controls whether the numbers of added and removed lines are shown for each file in the file list of diffs.
+    /// </summary>
+    public static BooleanSetting ShowLineCountsInDiffFileList { get; } = new(AppearanceSettingsPath, nameof(ShowLineCountsInDiffFileList), defaultValue: false);
+
+    /// <summary>
     ///  Controls whether tooltips are shown in the revision grid.
     /// </summary>
     public static BooleanSetting ShowRevisionGridTooltips { get; } = new(AppearanceSettingsPath, nameof(ShowRevisionGridTooltips), defaultValue: true);

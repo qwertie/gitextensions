@@ -1,4 +1,5 @@
-﻿using GitExtensions.Extensibility.Git;
+﻿using GitCommands.Git;
+using GitExtensions.Extensibility.Git;
 using GitUIPluginInterfaces;
 
 namespace GitUI.UserControls;
@@ -40,6 +41,20 @@ public sealed class FileStatusItem
     /// The status item in the list.
     /// </summary>
     public GitItemStatus Item { get; }
+
+    /// <summary>
+    ///  The diff which contains this item, if known.
+    /// </summary>
+    public FileStatusWithDescription? Diff { get; init; }
+
+    /// <summary>
+    ///  The numbers of added and removed lines,
+    ///  <see langword="null"/> if not loaded, not available (e.g. for binary files) or if no line has been changed (e.g. for pure renames).
+    /// </summary>
+    public DiffLineCount? LineCount
+        => !Item.IsSubmodule && Diff?.LineCounts?.TryGetValue(Item.Name, out DiffLineCount lineCount) is true && lineCount != default
+            ? lineCount
+            : null;
 
     public override string ToString() => Item.ToString();
 }

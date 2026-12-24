@@ -1,4 +1,5 @@
-﻿using GitExtensions.Extensibility.Git;
+﻿using GitCommands.Git;
+using GitExtensions.Extensibility.Git;
 using GitUI.Properties;
 using GitUIPluginInterfaces;
 
@@ -24,4 +25,9 @@ public class FileStatusWithDescription
     public ObjectId BaseA { get; }
     public ObjectId BaseB { get; }
     public string IconName { get; }
+
+    /// <summary>
+    ///  The numbers of added and removed lines by file name, <see langword="null"/> as long as they have not been loaded.
+    /// </summary>
+    public IReadOnlyDictionary<string, DiffLineCount>? LineCounts { get; set; }
 }

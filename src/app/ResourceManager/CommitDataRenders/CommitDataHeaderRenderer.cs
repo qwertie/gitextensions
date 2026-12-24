@@ -1,6 +1,7 @@
 ﻿using System.Net;
 using System.Text;
 using System.Text.RegularExpressions;
+using GitCommands.Git;
 using GitExtensions.Extensibility.Git;
 using GitUIPluginInterfaces;
 using Microsoft;
@@ -24,7 +25,10 @@ public interface ICommitDataHeaderRenderer
     /// <summary>
     /// Generate header.
     /// </summary>
-    string Render(CommitData commitData, bool showRevisionsAsLinks);
+    /// <param name="commitData">The commit to be described.</param>
+    /// <param name="showRevisionsAsLinks">Whether children and parents shall be rendered as links.</param>
+    /// <param name="lineCount">The optional numbers of added and removed lines, to be appended to the commit hash.</param>
+    string Render(CommitData commitData, bool showRevisionsAsLinks, DiffLineCount? lineCount = null);
 
     /// <summary>
     /// Generate header.
@@ -78,7 +82,7 @@ public sealed partial class CommitDataHeaderRenderer : ICommitDataHeaderRenderer
     /// <summary>
     /// Generate header.
     /// </summary>
-    public string Render(CommitData commitData, bool showRevisionsAsLinks)
+    public string Render(CommitData commitData, bool showRevisionsAsLinks, DiffLineCount? lineCount = null)
     {
         ArgumentNullException.ThrowIfNull(commitData);
 
@@ -111,7 +115,8 @@ public sealed partial class CommitDataHeaderRenderer : ICommitDataHeaderRenderer
                 header.AppendLine(_labelFormatter.FormatLabel(TranslatedStrings.CommitDate, padding) + WebUtility.HtmlEncode(_dateFormatter.FormatDateAsRelativeLocal(commitData.CommitDate)));
             }
 
-            header.AppendLine(_labelFormatter.FormatLabel(TranslatedStrings.CommitHash, padding) + WebUtility.HtmlEncode(commitData.ObjectId.ToString()));
+            string lineCountSuffix = lineCount is null ? "" : $" ({lineCount})";
+            header.AppendLine(_labelFormatter.FormatLabel(TranslatedStrings.CommitHash, padding) + WebUtility.HtmlEncode($"{commitData.ObjectId}{lineCountSuffix}"));
         }
 
         if (commitData.ChildIds is not null && commitData.ChildIds.Count != 0)

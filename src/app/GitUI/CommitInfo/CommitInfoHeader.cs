@@ -1,5 +1,6 @@
 ﻿using System.Reactive.Linq;
 using GitCommands;
+using GitCommands.Git;
 using GitExtensions.Extensibility.Git;
 using GitExtUtils;
 using GitUI.Editor.RichTextBoxExtension;
@@ -16,6 +17,8 @@ public partial class CommitInfoHeader : GitModuleControl
     private readonly ILinkFactory _linkFactory = new LinkFactory();
     private readonly ICommitDataManager _commitDataManager;
     private readonly ICommitDataHeaderRenderer _commitDataHeaderRenderer;
+    private readonly IDiffLineCountProvider _diffLineCountProvider;
+    private readonly CancellationTokenSequence _lineCountSequence = new();
     private readonly IDisposable _rtbResizedSubscription;
 
     public event EventHandler<CommandEventArgs>? CommandClicked;
@@ -29,6 +32,7 @@ public partial class CommitInfoHeader : GitModuleControl
         TabbedHeaderRenderStyleProvider headerRenderer = new();
 
         _commitDataManager = new CommitDataManager(() => Module);
+        _diffLineCountProvider = new DiffLineCountProvider(() => Module);
         _commitDataHeaderRenderer = new CommitDataHeaderRenderer(labelFormatter, _dateFormatter, headerRenderer, _linkFactory);
 
         using (Graphics g = CreateGraphics())
@@ -54,10 +58,42 @@ public partial class CommitInfoHeader : GitModuleControl
 
     public void ShowCommitInfo(GitRevision revision, IReadOnlyList<ObjectId>? children)
     {
+        CancellationToken cancellationToken = _lineCountSequence.Next();
+
         this.InvokeAndForget(() =>
         {
             CommitData data = _commitDataManager.CreateFromRevision(revision, children);
-            string header = _commitDataHeaderRenderer.Render(data, showRevisionsAsLinks: CommandClicked is not null);
+            ShowHeader(data, lineCount: null);
+
+            LoadAuthorImage(revision);
+
+            if (AppSettings.ShowLineCountsInCommitInfo && !revision.IsArtificial)
+            {
+                ThreadHelper.FileAndForget(() => LoadLineCountAsync(data));
+            }
+        });
+
+        return;
+
+        async Task LoadLineCountAsync(CommitData data)
+        {
+            // Avoid starting git for each commit while scrolling through the revision grid
+            const int millisecondsDelay = 100;
+            await Task.Delay(millisecondsDelay, cancellationToken);
+
+            DiffLineCount? lineCount = await _diffLineCountProvider.GetCommitTotalAsync(data.ObjectId, cancellationToken);
+            if (lineCount is null)
+            {
+                return;
+            }
+
+            await this.SwitchToMainThreadAsync(cancellationToken);
+            ShowHeader(data, lineCount);
+        }
+
+        void ShowHeader(CommitData data, DiffLineCount? lineCount)
+        {
+            string header = _commitDataHeaderRenderer.Render(data, showRevisionsAsLinks: CommandClicked is not null, lineCount);
 
             rtbRevisionHeader.SuspendLayout();
 
@@ -68,9 +104,7 @@ public partial class CommitInfoHeader : GitModuleControl
             rtbRevisionHeader.ScrollToCaret();    // scroll up
 
             rtbRevisionHeader.ResumeLayout(true);
-
-            LoadAuthorImage(revision);
-        });
+        }
     }
 
     public string GetPlainText()
@@ -148,6 +182,7 @@ public partial class CommitInfoHeader : GitModuleControl
     {
         try
         {
+            _lineCountSequence.Dispose();
             _rtbResizedSubscription?.Dispose();
 
             base.DisposeCustomResources();
