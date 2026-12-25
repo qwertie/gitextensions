@@ -70,6 +70,50 @@ public sealed class DiffLineCountProviderTests
     }
 
     [Test]
+    public async Task TryGetCachedCommitTotal_should_return_total_only_after_it_was_loaded()
+    {
+        (ObjectId first, ObjectId second) = CreateCommits();
+
+        _provider.TryGetCachedCommitTotal(second).Should().BeNull();
+
+        DiffLineCount? total = await _provider.GetCommitTotalAsync(second, CancellationToken.None);
+
+        total.Should().NotBeNull();
+        _provider.TryGetCachedCommitTotal(second).Should().Be(total);
+        _provider.TryGetCachedCommitTotal(first).Should().BeNull();
+    }
+
+    [Test]
+    public async Task TryGetCachedCommitTotal_should_distinguish_the_diff_algorithm()
+    {
+        (_, ObjectId second) = CreateCommits();
+        bool originalValue = AppSettings.UseHistogramDiffAlgorithm;
+        try
+        {
+            AppSettings.UseHistogramDiffAlgorithm.Value = false;
+            await _provider.GetCommitTotalAsync(second, CancellationToken.None);
+
+            AppSettings.UseHistogramDiffAlgorithm.Value = true;
+            _provider.TryGetCachedCommitTotal(second).Should().BeNull();
+        }
+        finally
+        {
+            AppSettings.UseHistogramDiffAlgorithm.Value = originalValue;
+        }
+    }
+
+    [Test]
+    public async Task TryGetCachedCommitTotal_should_not_cache_failures()
+    {
+        CreateCommits();
+        ObjectId unknownId = ObjectId.Random();
+
+        await _provider.GetCommitTotalAsync(unknownId, CancellationToken.None);
+
+        _provider.TryGetCachedCommitTotal(unknownId).Should().BeNull();
+    }
+
+    [Test]
     public async Task GetFilesAsync_should_use_the_new_name_of_renamed_files_and_omit_binary_files()
     {
         (ObjectId first, ObjectId second) = CreateCommits();

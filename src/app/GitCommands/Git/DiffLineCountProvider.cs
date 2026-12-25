@@ -23,6 +23,13 @@ public interface IDiffLineCountProvider
     /// <param name="cancellationToken">A token to cancel the git process.</param>
     /// <returns>The line counts by the (new) file name. Binary and untracked files are not contained.</returns>
     Task<IReadOnlyDictionary<string, DiffLineCount>> GetFilesAsync(ObjectId firstId, ObjectId secondId, CancellationToken cancellationToken);
+
+    /// <summary>
+    ///  Gets the result of a previous call of <see cref="GetCommitTotalAsync"/> without running git.
+    /// </summary>
+    /// <param name="commitId">The commit.</param>
+    /// <returns>The sum for all text files or <see langword="null"/> if it is not cached.</returns>
+    DiffLineCount? TryGetCachedCommitTotal(ObjectId commitId);
 }
 
 /// <summary>
@@ -31,6 +38,11 @@ public interface IDiffLineCountProvider
 public sealed class DiffLineCountProvider : IDiffLineCountProvider
 {
     private static readonly IReadOnlyDictionary<string, DiffLineCount> _noFiles = new Dictionary<string, DiffLineCount>();
+
+    // Dedicated cache because the few entries of the GitCommandCache are quickly displaced by the output of other commands
+    private const int _commitTotalsCapacity = 5000;
+    private static readonly MruCache<CommitTotalKey, DiffLineCount> _commitTotals = new(_commitTotalsCapacity);
+    private static readonly Lock _commitTotalsLock = new();
 
     private readonly Func<IGitModule> _getModule;
     private readonly RevisionDiffProvider _revisionDiffProvider = new();
@@ -47,10 +59,26 @@ public sealed class DiffLineCountProvider : IDiffLineCountProvider
             return null;
         }
 
-        string? output = await ExecuteAsync(CreateFirstParentArguments(commitId), useCache: true, cancellationToken);
-        return output is null
-            ? null
-            : Parse(output).Values.Aggregate(default(DiffLineCount), (total, count) => total + count);
+        if (TryGetCachedCommitTotal(commitId) is DiffLineCount cachedTotal)
+        {
+            return cachedTotal;
+        }
+
+        // The settings and the module could change while git is running
+        CommitTotalKey key = CreateKey(commitId);
+        string? output = await ExecuteAsync(CreateFirstParentArguments(commitId), useCache: false, cancellationToken);
+        if (output is null)
+        {
+            return null;
+        }
+
+        DiffLineCount total = Parse(output).Values.Aggregate(default(DiffLineCount), (total, count) => total + count);
+        lock (_commitTotalsLock)
+        {
+            _commitTotals.Add(key, total);
+        }
+
+        return total;
     }
 
     public async Task<IReadOnlyDictionary<string, DiffLineCount>> GetFilesAsync(ObjectId firstId, ObjectId secondId, CancellationToken cancellationToken)
@@ -75,6 +103,18 @@ public sealed class DiffLineCountProvider : IDiffLineCountProvider
         string? output = await ExecuteAsync(arguments, useCache: !firstId.IsArtificial && !secondId.IsArtificial, cancellationToken);
         return output is null ? _noFiles : Parse(output);
     }
+
+    public DiffLineCount? TryGetCachedCommitTotal(ObjectId commitId)
+    {
+        CommitTotalKey key = CreateKey(commitId);
+        lock (_commitTotalsLock)
+        {
+            return _commitTotals.TryGetValue(key, out DiffLineCount total) ? total : null;
+        }
+    }
+
+    private CommitTotalKey CreateKey(ObjectId commitId)
+        => new(GetModule().WorkingDir, commitId, AppSettings.UseHistogramDiffAlgorithm);
 
     // The parents known to the revision grid may be rewritten if it is filtered. So let git determine the actual parent.
     private static GitArgumentBuilder CreateFirstParentArguments(ObjectId commitId)
@@ -102,7 +142,7 @@ public sealed class DiffLineCountProvider : IDiffLineCountProvider
 
     private async Task<string?> ExecuteAsync(GitArgumentBuilder arguments, bool useCache, CancellationToken cancellationToken)
     {
-        IGitModule module = _getModule() ?? throw new ArgumentException($"Require a valid instance of {nameof(IGitModule)}");
+        IGitModule module = GetModule();
         if (!module.IsValidGitWorkingDir())
         {
             // The repository may have been closed in the meantime
@@ -116,6 +156,9 @@ public sealed class DiffLineCountProvider : IDiffLineCountProvider
             cancellationToken: cancellationToken);
         return result.ExitedSuccessfully ? result.StandardOutput : null;
     }
+
+    private IGitModule GetModule()
+        => _getModule() ?? throw new ArgumentException($"Require a valid instance of {nameof(IGitModule)}");
 
     /// <summary>
     ///  Parses the output of "--numstat -z", i.e. "added TAB removed TAB name NUL"
@@ -159,4 +202,7 @@ public sealed class DiffLineCountProvider : IDiffLineCountProvider
 
         return counts;
     }
+
+    // The working directory is included because the parent of a commit may be missing in a shallow clone
+    private readonly record struct CommitTotalKey(string WorkingDir, ObjectId CommitId, bool UseHistogramDiffAlgorithm);
 }

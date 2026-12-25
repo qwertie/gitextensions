@@ -67,11 +67,12 @@ public partial class CommitInfoHeader : GitModuleControl
             // Reserve the row while loading in order to not move the following rows later
             const string loadingPlaceholder = "…";
             bool showLineCount = AppSettings.ShowLineCountsInCommitInfo && !revision.IsArtificial;
-            ShowHeader(data, commitSize: showLineCount ? loadingPlaceholder : null);
+            DiffLineCount? cachedLineCount = showLineCount ? _diffLineCountProvider.TryGetCachedCommitTotal(data.ObjectId) : null;
+            ShowHeader(data, commitSize: showLineCount ? cachedLineCount?.ToString() ?? loadingPlaceholder : null);
 
             LoadAuthorImage(revision);
 
-            if (showLineCount)
+            if (showLineCount && cachedLineCount is null)
             {
                 ThreadHelper.FileAndForget(() => LoadLineCountAsync(data));
             }
