@@ -1,5 +1,4 @@
-﻿using GitCommands.Git;
-using GitExtensions.Extensibility.Git;
+﻿using GitExtensions.Extensibility.Git;
 using GitUIPluginInterfaces;
 using NSubstitute;
 using ResourceManager;
@@ -41,6 +40,7 @@ public class CommitDataHeaderRendererTests
         _labelFormatter.FormatLabel(TranslatedStrings.AuthorDate, Arg.Any<int>()).Returns(x => "Author date:   ");
         _labelFormatter.FormatLabel(TranslatedStrings.CommitDate, Arg.Any<int>()).Returns(x => "Commit date:   ");
         _labelFormatter.FormatLabel(TranslatedStrings.CommitHash, Arg.Any<int>()).Returns(x => "Commit hash:   ");
+        _labelFormatter.FormatLabel(TranslatedStrings.CommitSize, Arg.Any<int>()).Returns(x => "Commit size:   ");
         _labelFormatter.FormatLabel(TranslatedStrings.GetParents(1), Arg.Any<int>()).Returns(x => "Parent:        ");
         _labelFormatter.FormatLabel(TranslatedStrings.GetParents(3), Arg.Any<int>()).Returns(x => "Parents:       ");
         _labelFormatter.FormatLabel(TranslatedStrings.GetChildren(1), Arg.Any<int>()).Returns(x => "Child:         ");
@@ -105,7 +105,7 @@ public class CommitDataHeaderRendererTests
     }
 
     [Test]
-    public void Render_should_append_line_count_to_commit_hash()
+    public void Render_should_show_commit_size_in_own_row_below_commit_hash()
     {
         const string author = "John Doe <John.Doe@test.com>";
         DateTime date = DateTime.Parse("2017-06-17T16:38:40+03");
@@ -115,9 +115,9 @@ public class CommitDataHeaderRendererTests
             author, date,
             author, date, "");
 
-        string result = _renderer.Render(data, showRevisionsAsLinks: false, new DiffLineCount(Added: 123, Removed: 101));
+        string result = _renderer.Render(data, showRevisionsAsLinks: false, commitSize: "+123, -101");
 
-        result.Should().EndWith("Commit hash:   7fa3109989e0523aeacb178995a2a3aa6c302a2c (+123, -101)");
+        result.Should().EndWith($"Commit hash:   7fa3109989e0523aeacb178995a2a3aa6c302a2c{Environment.NewLine}Commit size:   +123, -101");
     }
 
     [Test]

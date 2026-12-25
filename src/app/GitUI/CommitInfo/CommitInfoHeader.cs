@@ -63,11 +63,15 @@ public partial class CommitInfoHeader : GitModuleControl
         this.InvokeAndForget(() =>
         {
             CommitData data = _commitDataManager.CreateFromRevision(revision, children);
-            ShowHeader(data, lineCount: null);
+
+            // Reserve the row while loading in order to not move the following rows later
+            const string loadingPlaceholder = "…";
+            bool showLineCount = AppSettings.ShowLineCountsInCommitInfo && !revision.IsArtificial;
+            ShowHeader(data, commitSize: showLineCount ? loadingPlaceholder : null);
 
             LoadAuthorImage(revision);
 
-            if (AppSettings.ShowLineCountsInCommitInfo && !revision.IsArtificial)
+            if (showLineCount)
             {
                 ThreadHelper.FileAndForget(() => LoadLineCountAsync(data));
             }
@@ -82,18 +86,14 @@ public partial class CommitInfoHeader : GitModuleControl
             await Task.Delay(millisecondsDelay, cancellationToken);
 
             DiffLineCount? lineCount = await _diffLineCountProvider.GetCommitTotalAsync(data.ObjectId, cancellationToken);
-            if (lineCount is null)
-            {
-                return;
-            }
 
             await this.SwitchToMainThreadAsync(cancellationToken);
-            ShowHeader(data, lineCount);
+            ShowHeader(data, lineCount?.ToString());
         }
 
-        void ShowHeader(CommitData data, DiffLineCount? lineCount)
+        void ShowHeader(CommitData data, string? commitSize)
         {
-            string header = _commitDataHeaderRenderer.Render(data, showRevisionsAsLinks: CommandClicked is not null, lineCount);
+            string header = _commitDataHeaderRenderer.Render(data, showRevisionsAsLinks: CommandClicked is not null, commitSize);
 
             rtbRevisionHeader.SuspendLayout();
 
